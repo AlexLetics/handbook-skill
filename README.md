@@ -36,3 +36,6 @@ Run it once as soon as something is live, then after every deploy or infrastruct
 ## Files
 - `SKILL.md` — the orchestration: language, safety rules, writers, diagrams, screenshots, verification.
 - `chapters.md` — the brief for each chapter: file names (English/German), templates, sources, refresh routing.
+
+## License
+MIT — see `LICENSE`.
