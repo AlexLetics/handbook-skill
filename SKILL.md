@@ -1,7 +1,7 @@
 ---
 name: handbook
 description: Write and keep current an operations handbook a human can run the product with when no coding agent is available — components and architecture sketch, where things live, accounts and permissions, a secrets map (names and locations, never values), troubleshooting by symptom, step-by-step runbooks, an emergency guide for "nothing works any more" with a one-page printable emergency card, security points, the features in plain language, and what the owner must be able to do without AI — with archify diagrams and screenshots of the app and of the provider dashboards (the user logs in, the skill only looks). Kept in one language the user chooses on the first run — German or English, file names included; switchable later with `--lang`. Evidence-grounded, never invents a command. Works in any project; run once when something is running, then after every deploy or infrastructure change.
-argument-hint: "[--refresh | emergency | <chapter>] [--lang de|en]"
+argument-hint: "[--help | --refresh | gaps | emergency | <chapter>] [--lang de|en]"
 user-invocable: true
 ---
 
@@ -28,8 +28,40 @@ A project has **one handbook in one language — German or English, as the user 
 - **First time:** as soon as the project runs somewhere other people depend on — before the first production launch at the latest.
 - **After every deploy** and after any change to infrastructure: a new external service, a new secret or environment variable, a new domain, server, scheduled job or backup. `/handbook --refresh` (or just `/handbook` again) re-reads only what changed since the handbook's as-of commit.
 - **`/handbook emergency`** writes or refreshes only the emergency guide and the emergency card — the minimum worth having before anything goes live.
-- **`/handbook <chapter>`** (e.g. `secrets`, `troubleshooting`; the German chapter names are accepted too) refreshes one chapter.
+- **`/handbook <chapter>`** refreshes one chapter. The chapter is named by its file name without number and extension, from either column of the file-name table in `chapters.md`: `emergency`, `architecture`, `where-things-live`, `access`, `secrets`, `troubleshooting`, `runbooks`, `features`, `security`, `without-ai`, `dependencies` — or `notfall`, `architektur`, `wo-liegt-was`, `zugaenge`, `fehlersuche`, `ablaeufe`, `sicherheit`, `ohne-ki`, `abhaengigkeiten`. A name that matches none: list the valid names and stop.
+- **`/handbook gaps`** (also `luecken`) works only on the open gaps — see "Closing gaps". Nothing else is re-read or rewritten.
+- **`/handbook --help`** prints the usage — see "Help". It reads at most the start page, asks nothing and writes nothing.
 - **Not** in a project with nothing running yet: without an environment there is nothing to operate. Say so and stop.
+
+## Help
+On `--help` (also `-h` or `help`), whatever else is on the command line: answer with the block below, in the language the user writes in (commands stay as they are), add the handbook's folder and its open gap count if a handbook already exists (read only its start page for that), and stop. No language question, no reading of the project, no file written.
+
+```
+/handbook                 first run (asks for the language) or refresh
+/handbook --refresh       refresh only what changed since the last run
+/handbook gaps            go through the open gaps only, critical first
+/handbook emergency       only the emergency guide and the emergency card
+/handbook <chapter>       one chapter, e.g. secrets, troubleshooting, runbooks
+/handbook --lang de|en    choose or switch the language
+/handbook --help          this overview
+
+Chapters: emergency, architecture, where-things-live, access, secrets,
+troubleshooting, runbooks, features, security, without-ai, dependencies
+(German names accepted: notfall, architektur, wo-liegt-was, zugaenge,
+fehlersuche, ablaeufe, sicherheit, ohne-ki, abhaengigkeiten)
+```
+
+## Closing gaps
+`/handbook gaps` turns open gaps into confirmed answers without re-reading the project for a refresh. It is the run to make before a release, or whenever the owner has time to answer questions.
+
+1. **A handbook must exist.** No handbook folder → say so, point to `/handbook` for the first run, and stop. The language comes from the folder; `--lang` naming the other language is refused here — a switch is its own run.
+2. **Read the gaps list** (`_evidence/gaps.md`). No open gap → say so and stop. Take the as-of date for this run (today); the chapters keep their as-of commit.
+3. **Check the project first.** For each gap, look once more where the list says it was looked for, and in files changed since the handbook's as-of commit (`git diff --name-only <as-of>..HEAD`). A gap a file now answers is closed with that file as its source (`stated: …`), not asked.
+4. **Ask the rest — critical first, then high, then medium.** Use the confirm procedure (step 1 of "Written by you, after the four"): blocks of at most eight, grouped by topic, each as "it looks like X — correct?" or a closed question, never asking for a secret's value. Where a read-only command on a server would answer a gap, give the user the command to run themselves (in Claude Code: `! <command>`). The user may skip a block or stop at any time; what they skip stays open.
+5. **Write each answer where its gap stands.** Replace the `**Unknown:** …` line in its chapter with the answer, labelled *confirmed by the user on `<date>`*, in the template's section — change nothing else in that chapter. If an answer contradicts other text in the chapter, do not rewrite it here: note it in the output and recommend `/handbook <chapter>`.
+6. **Gaps that are missing screenshots** are closed only by taking the screenshot (step 4 of "Written by you, after the four"), and only if the user agrees to log in now. Otherwise they stay open.
+7. **Update the rest of the bookkeeping:** remove every closed gap from the gaps list; on gaps that stay open, update "Who can answer" if the user named someone. Rewrite the gap counts on the start page; rewrite the emergency card if `01-emergency.md` changed.
+8. **Verify** with the checks under "Verify before you report" that concern the files touched: no secret values, every new command and path real, every gap in a chapter in the gaps list, counts that add up, nothing written outside the handbook folder.
 
 ## Does this project match what this skill assumes?
 The skill assumes nothing about the stack. It reads what the project records about itself and writes for that.
@@ -66,7 +98,7 @@ The brief for every chapter — file names, templates, sources, rules — is `ch
 | `access` | `04-access.md`, `05-secrets.md`, `09-security.md` | Which accounts exist and who may do what; every secret by name and place; the security points and failure risks |
 | `understanding` | `08-features.md`, `10-without-ai.md` | What each feature does, in plain words, and where it lives; what the owner must know and practise to manage without an agent |
 
-**Fan out where you can, run in order where you cannot.** If your agent can fork sub-agents, start all four at once, each told explicitly: *read `chapters.md` (full path), your writer is `<name>`, the as-of is `<date>` / `<commit>`, the handbook language is `<de|en>` and its folder `<path>` — use that language's file names from the table, write `<files>`, return the confirmation block and nothing else.* If it cannot, run the four briefs yourself one after the other, writing each file before reading for the next. On `emergency` or `<chapter>`, run only the writer that owns it. The fan-out is an optimization; the brief is the contract.
+**Fan out where you can, run in order where you cannot.** If your agent can fork sub-agents, start all four at once, each told explicitly: *read `chapters.md` (full path), your writer is `<name>`, the as-of is `<date>` / `<commit>`, the handbook language is `<de|en>` and its folder `<path>` — use that language's file names from the table, write `<files>`, return the confirmation block and nothing else.* If it cannot, run the four briefs yourself one after the other, writing each file before reading for the next. On `emergency` or `<chapter>`, run only the writer that owns it; on `gaps`, no writer runs. The fan-out is an optimization; the brief is the contract.
 
 **Writers do not share what they found.** Each reads its own sources. Cross-references between chapters use the fixed file names (`see 05-secrets.md`), never content copied from another writer.
 
@@ -96,7 +128,7 @@ The brief for every chapter — file names, templates, sources, rules — is `ch
 ## Verify before you report
 - Every chapter in scope exists in the handbook folder under the name its language prescribes, and carries every section of its template, in order; a section with nothing to report says *none found* and what was searched.
 - **One handbook, one language:** only the folder of the chosen language exists (after a switch, the old one is gone), and no file or folder name and no link from the other language's column of the file-name table appears in it.
-- The line under every title has the date and the same short commit. A refresh keeps the old as-of line on untouched chapters and the new one on rewritten ones; the start page lists both.
+- The line under every title has the date and the same short commit. A refresh keeps the old as-of line on untouched chapters and the new one on rewritten ones; the start page lists both. A `gaps` run changes no as-of line: its answers carry their own date.
 - **Every command and path is real:** each script call exists in a manifest; each repository path exists (`git ls-files`); each server path, server command or dashboard step is written in a project file or marked as confirmed by the user. Spot-check five at random; a writer that invented one has likely invented more — re-run that writer.
 - **No secret values anywhere.** Search the written files for anything that looks like one — `eyJ`, `sk_`, `pk_live`, `-----BEGIN`, `ghp_`, `github_pat_`, `glpat-`, `AKIA`, `xox`, `password=`, long base64 or hex strings. If one is found, delete it before anything else and re-brief that writer.
 - Every `⚠️` step names what it destroys and the check to run first.
@@ -127,9 +159,12 @@ First run:
 Refresh:
 > "The handbook is refreshed for the changes since `<old commit>`: <chapters>. N gaps open (K critical). If the infrastructure itself changed — a new service, server or secret — replace the printed emergency card."
 
+Gaps:
+> "M gaps closed (J from project files, the rest confirmed by you) in <chapters>. N gaps still open (K critical) — <the critical ones, one line each>. <If the emergency card changed: replace the printed copy.> <If an answer contradicted a chapter: run `/handbook <chapter>`.>"
+
 ## Git Commit
 After the files are written and verified:
 ```
 docs: write the operations handbook
 ```
-or, on a refresh, `docs: refresh the operations handbook`. Only the handbook folder is in the commit. Follow the project's own commit convention where it has one.
+or, on a refresh, `docs: refresh the operations handbook`; after `gaps`, `docs: close handbook gaps`. `--help` writes nothing and commits nothing. Only the handbook folder is in the commit. Follow the project's own commit convention where it has one.

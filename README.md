@@ -26,12 +26,42 @@ For a single project, use `.claude/skills/handbook/` inside the repository inste
 ```
 /handbook                 first run (asks for the language) or refresh
 /handbook --refresh       refresh only what changed since the last run
+/handbook gaps            go through the open gaps only, critical first
 /handbook emergency       only the emergency guide and the emergency card
 /handbook <chapter>       one chapter, e.g. secrets, troubleshooting
 /handbook --lang de|en    choose or switch the language
+/handbook --help          show this overview; writes nothing
 ```
 
 Run it once as soon as something is live, then after every deploy or infrastructure change.
+
+### One chapter
+Name the chapter by its file name without number and extension. English and German names both work, whatever the handbook's language:
+
+| Chapter | English | German |
+|---|---|---|
+| Emergency guide (+ emergency card) | `emergency` | `notfall` |
+| Architecture | `architecture` | `architektur` |
+| Where things live | `where-things-live` | `wo-liegt-was` |
+| Accounts and permissions | `access` | `zugaenge` |
+| Secrets map | `secrets` | `secrets` |
+| Troubleshooting | `troubleshooting` | `fehlersuche` |
+| Runbooks | `runbooks` | `ablaeufe` |
+| Features | `features` | `features` |
+| Security and risks | `security` | `sicherheit` |
+| Running it without AI | `without-ai` | `ohne-ki` |
+| Dependencies | `dependencies` | `abhaengigkeiten` |
+
+```
+/handbook secrets          after adding a new API key or environment variable
+/handbook runbooks         after changing how a deploy or a backup is done
+/handbook dependencies     after adding or replacing an outside service
+/handbook fehlersuche      the troubleshooting chapter, German name
+/handbook features         after shipping a new feature
+```
+
+### Closing gaps
+What the skill cannot prove becomes a gap, listed in `_evidence/gaps.md` (`_belege/luecken.md` in German). `/handbook gaps` works on that list only. It checks the project once more, asks you about the rest in short blocks, critical first, and writes each answer into its chapter. You can stop at any block; what you skip stays open. Run it before a release, or whenever you have ten minutes to answer questions.
 
 ## Files
 - `SKILL.md` — the orchestration: language, safety rules, writers, diagrams, screenshots, verification.
